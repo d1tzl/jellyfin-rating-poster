@@ -93,7 +93,8 @@ public sealed partial class PosterRatingsMiddleware(
     }
 
     // Optional prefixes support reverse-proxy base URLs and the legacy /emby prefix.
-    // Anchor the end: other item endpoints and image types must pass through unchanged.
-    [GeneratedRegex(@"(?:^|/)Items/(?<id>[0-9a-fA-F-]{32,36})/Images/Primary(?:/0)?/?$", RegexOptions.IgnoreCase)]
+    // Also recognize Jellyfin's path-based image-size/cache-tag route. Match its exact
+    // shape so unrelated endpoints and non-primary image indexes still pass through.
+    [GeneratedRegex(@"(?:^|/)Items/(?<id>[0-9a-fA-F-]{32,36})/Images/Primary(?:/0(?:/[^/]+/[a-z]+/\d+/\d+/\d+(?:\.\d+)?/\d+)?)?/?$", RegexOptions.IgnoreCase)]
     private static partial Regex PosterPath();
 }

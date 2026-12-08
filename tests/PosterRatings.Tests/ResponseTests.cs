@@ -45,7 +45,7 @@ public sealed class ResponseTests : IDisposable
         _source = encoded.ToArray();
     }
 
-    private TestServer Server(int status = 200, byte[]? bytes = null)
+    private TestServer Server(int status = 200, byte[]? bytes = null, bool sendFile = false)
     {
         var library = new Mock<ILibraryManager>();
         library.Setup(l => l.GetItemById(_id)).Returns(_movie);
@@ -65,12 +65,33 @@ public sealed class ResponseTests : IDisposable
                 context.Response.Headers.ETag = "\"original\"";
                 var body = bytes ?? _source;
                 context.Response.ContentLength = body.Length;
-                await context.Response.Body.WriteAsync(body);
+                if (sendFile)
+                {
+                    var path = Path.Combine(_temp, "original.jpg");
+                    await File.WriteAllBytesAsync(path, body);
+                    await context.Response.SendFileAsync(path);
+                }
+                else await context.Response.Body.WriteAsync(body);
             });
         }));
     }
 
     private string Url => $"/Items/{_id:N}/Images/Primary?maxWidth=300";
+
+    [Theory]
+    [InlineData("/Items/{id}/Images/Primary?fillHeight=270&fillWidth=180&quality=96&tag=poster-tag")]
+    [InlineData("/Items/{id}/Images/Primary/0?maxWidth=180&tag=poster-tag")]
+    [InlineData("/Items/{id}/Images/Primary/0/poster-tag/webp/180/270/0/0")]
+    [InlineData("/jellyfin/Items/{id}/Images/Primary/0/poster-tag/jpg/180/270/12.5/0")]
+    public async Task BrowsingRoutesAndPhysicalFileResponsesReceiveBadge(string url)
+    {
+        using var server = Server(sendFile: true);
+        using var response = await server.CreateClient().GetAsync(url.Replace("{id}", _id.ToString("N")));
+        Assert.Equal("image/png", response.Content.Headers.ContentType?.MediaType);
+        Assert.StartsWith("\"pr-", response.Headers.ETag?.Tag);
+        Assert.NotEqual(_source, await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal(_source, await File.ReadAllBytesAsync(Path.Combine(_temp, "original.jpg")));
+    }
 
     [Fact]
     public async Task DrawsBottomRightWithoutChangingSourceAndSetsCorrectHeaders()

@@ -4,7 +4,7 @@ A small gold star and community score in the **bottom-right corner** of movie an
 
 **Original poster JPGs and PNGs are never modified.** The plugin draws the badge in memory on the image response when a client requests a poster. No library refresh, replacement artwork service, API key, web script injection, or web-file edits are required.
 
-## Install (Jellyfin 10.11.x)
+## Install (Jellyfin 12.4; legacy build for 10.11.x)
 
 1. Open **Dashboard → Plugins → Repositories → Add**.
 2. Name it `Poster Ratings`, and paste this **repository URL**:
@@ -14,7 +14,7 @@ A small gold star and community score in the **bottom-right corner** of movie an
    ```
 
 3. Open the plugin **Catalog**, find **Poster Ratings**, and install it.
-4. Restart Jellyfin, then reload your browsing page.
+4. Restart Jellyfin, then hard-refresh your browsing page with **Ctrl+Shift+R**. Browsers may still have undecorated posters cached from before installation; the server cannot invalidate an image the browser does not request.
 
 The GitHub repository page itself is not a Jellyfin catalog URL. The manifest is published automatically after the first successful build.
 
@@ -30,7 +30,7 @@ The GitHub repository page itself is not a Jellyfin catalog URL. The manifest is
 
 ## Compatibility and verification
 
-Built for **Jellyfin 10.11.x / .NET 9**, using Jellyfin's bundled SkiaSharp 3.116.1. No additional DLLs or native libraries need to be installed. Jellyfin 10.10 and 12 are not supported by this build.
+Version **2.0.0.0** targets **Jellyfin 12.4 / .NET 10 / SkiaSharp 3.119.4**. The catalog retains version **1.0.0.0** for **Jellyfin 10.11.x / .NET 9 / SkiaSharp 3.116.1**. Jellyfin chooses a release compatible with its server ABI. No additional DLLs or native libraries need to be installed. Other server versions have not been tested.
 
 Automated tests cover rendering, source-byte preservation, content length/type, conditional requests, changed ratings, error-response preservation, unrated titles, disabled settings, alternate corners, and base URLs. These tests run on Windows locally and Linux in GitHub Actions. A live Jellyfin server/client smoke test is still recommended for your installation.
 
@@ -39,7 +39,7 @@ Automated tests cover rendering, source-byte preservation, content length/type, 
 ```sh
 dotnet test tests/PosterRatings.Tests -c Release
 dotnet publish src/PosterRatings -c Release -o artifacts/build
-python scripts/package.py 1.0.0.0
+python scripts/package.py 2.0.0.0
 ```
 
 GitHub Actions tests the plugin, publishes the ZIP under Releases, and updates `manifest.json` with its Jellyfin-required MD5 checksum. Subsequent releases require increasing `<Version>` in the project. Released assets are not replaced in place.
