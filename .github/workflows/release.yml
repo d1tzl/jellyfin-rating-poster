@@ -1,0 +1,58 @@
+name: Build, test and release
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'tests/**', 'scripts/**', '.github/workflows/release.yml', 'LICENSE']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poster-ratings-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - name: Test HTTP responses and badge rendering
+        run: dotnet test tests/PosterRatings.Tests -c Release --verbosity minimal
+      - name: Build plugin
+        run: dotnet publish src/PosterRatings -c Release -o artifacts/build
+      - name: Read version and package
+        id: package
+        shell: bash
+        run: |
+          VERSION=$(python3 -c "import xml.etree.ElementTree as E; print(E.parse('src/PosterRatings/PosterRatings.csproj').findtext('.//Version'))")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          python3 scripts/package.py "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PosterRatings-${{ steps.package.outputs.version }}
+          path: artifacts/PosterRatings_*.zip
+      - name: Publish immutable release and repository manifest
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.package.outputs.version }}
+        shell: bash
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Version $VERSION already released. Increase Version in the project to publish an update."
+            exit 0
+          fi
+          gh release create "v$VERSION" "artifacts/PosterRatings_$VERSION.zip" --target "$GITHUB_SHA" --title "Poster Ratings $VERSION" --notes "Dynamic community-rating badges for Jellyfin 10.11.x. Original poster files are never modified. Install using the manifest.json URL in the README."
+          python3 scripts/update_manifest.py "$VERSION" "$GITHUB_REPOSITORY"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add manifest.json
+          git commit -m "Publish plugin catalog for $VERSION"
+          git push origin HEAD:main

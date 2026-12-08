@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html><head><title>Poster Ratings</title></head><body>
+<div id="PosterRatingsPage" data-role="page" class="page type-interior pluginConfigurationPage">
+  <div data-role="content"><div class="content-primary">
+    <form id="PosterRatingsForm">
+      <h2>Poster Ratings</h2>
+      <p>A small star and score in the bottom corner of movie and series posters. Original image files are never changed.</p>
+      <p>Uses Jellyfin's community rating (usually TMDb, depending on your metadata providers). No API key needed.</p>
+      <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="Enabled"><span>Enable rating badges</span></label></div>
+      <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="Movies"><span>Movies</span></label></div>
+      <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="Series"><span>Series</span></label></div>
+      <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="BottomLeft"><span>Use bottom-left corner (default: bottom-right)</span></label></div>
+      <p>Unrated titles have no badge. Reload a browsing page after changing settings. Some clients may need their image cache cleared.</p>
+      <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
+    </form>
+  </div></div>
+  <script>
+  (function () {
+    const id = 'c2729f4b-20ec-49ce-8726-13405598275a';
+    const page = document.querySelector('#PosterRatingsPage');
+    const fields = ['Enabled', 'Movies', 'Series', 'BottomLeft'];
+    page.addEventListener('pageshow', function () {
+      Dashboard.showLoadingMsg();
+      ApiClient.getPluginConfiguration(id).then(function (config) {
+        fields.forEach(function (field) { page.querySelector('#' + field).checked = config[field]; });
+      }).catch(function () { Dashboard.alert('Could not load Poster Ratings settings.'); })
+        .finally(function () { Dashboard.hideLoadingMsg(); });
+    });
+    page.querySelector('form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      Dashboard.showLoadingMsg();
+      ApiClient.getPluginConfiguration(id).then(function (config) {
+        fields.forEach(function (field) { config[field] = page.querySelector('#' + field).checked; });
+        return ApiClient.updatePluginConfiguration(id, config);
+      }).then(Dashboard.processPluginConfigurationUpdateResult)
+        .catch(function () { Dashboard.alert('Could not save Poster Ratings settings.'); })
+        .finally(function () { Dashboard.hideLoadingMsg(); });
+    });
+  }());
+  </script>
+</div></body></html>
