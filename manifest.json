@@ -1,0 +1,20 @@
+[
+  {
+    "guid": "c2729f4b-20ec-49ce-8726-13405598275a",
+    "name": "Poster Ratings",
+    "overview": "Dynamic community-rating badges on movie and series posters.",
+    "description": "Shows Jellyfin community ratings in the bottom corner of posters. Original JPG/PNG files are never changed. No API keys required. For Jellyfin 10.11.x.",
+    "owner": "d1tzl",
+    "category": "General",
+    "versions": [
+      {
+        "version": "1.0.0.0",
+        "changelog": "Initial release: dynamic rating badges, movie/series switches, bottom-left option, untouched original images.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/d1tzl/jellyfin-rating-poster/releases/download/v1.0.0.0/PosterRatings_1.0.0.0.zip",
+        "checksum": "1be37f5e55d0b6cd9de45c381252069b",
+        "timestamp": "2026-12-08T20:38:19Z"
+      }
+    ]
+  }
+]
